@@ -1,0 +1,11 @@
+[package]
+name = "weave-rt"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "weave_rt"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+rand = "0.8"

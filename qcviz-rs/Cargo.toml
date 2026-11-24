@@ -1,0 +1,10 @@
+[package]
+name = "qcviz-rs"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["WeaveSummer Authors"]
+description = "Quantum circuit visualization renderer (Rust zero-dep SVG) - full chain with quantum_base & qis_virt_lab"
+[[bin]]
+name = "qcviz-render"
+path = "src/main.rs"

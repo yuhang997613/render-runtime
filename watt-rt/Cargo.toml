@@ -1,0 +1,19 @@
+[package]
+name = "watt-rt"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "watt_rt"
+crate-type = ["rlib", "cdylib"]
+
+[dependencies]
+# qslc is the single source of truth for the QSL language: watt-rt reuses its
+# lexer + parser (qslc::token::Lexer / qslc::ast::Parser) as the front-end for
+# every QSL program it consumes, instead of maintaining a second dialect.
+qslc = { path = "../qslc" }
+weave-shader = { path = "../weave-shader" }
+weave-rt = { path = "../weave-rt", optional = true }
+
+[features]
+qis2-backend = ["weave-rt"]

@@ -1,0 +1,8 @@
+[package]
+name = "weave-fw"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "weave_fw"
+path = "src/lib.rs"
