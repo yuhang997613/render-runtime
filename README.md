@@ -139,7 +139,7 @@ is the real crate, in this slice `qslc` lives in its own repository
 
 ```bash
 # either copy the sibling crate, or clone/check out weave-qslc's `qslc/` here
-cp -r ../weave-qslc/qslc ./qslc          # Windows: xcopy /E /I ..\weave-qslc\qslc qslc
+cp -r ../weave-qslc/qslc ./qslc          # Windows: xcopy /E /I ../weave-qslc\qslc qslc
 
 cargo metadata --no-deps --format-version 1   # 9 packages
 cargo check --workspace --all-targets         # 0 errors
