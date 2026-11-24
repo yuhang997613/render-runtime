@@ -1,0 +1,81 @@
+# Workspace root for the standalone weave-gpu repository.
+#
+# This file is a repository-level addition made during the standalone review; it
+# is not part of PROVENANCE.json and is the only place where workspace-wide
+# settings may legally live, because every crate manifest below is
+# provenance-locked (see docs/REVIEW.md, finding F11).
+#
+# Membership is exactly the set of crate directories in this repository that
+# carry a Cargo.toml. `qcviz_rs/` is *not* a crate — it is the committed output
+# directory of the qcviz-rs renderer (see `qcviz_rs/out/`) — and therefore has
+# no manifest and no membership.
+#
+# ── Known cross-repo edge: `qslc` ────────────────────────────────────────────
+# `watt-rt/Cargo.toml`, `weave-shader/Cargo.toml` and (transitively)
+# `weave-demo/Cargo.toml` declare
+#
+#     qslc = { path = "../qslc" }
+#
+# which resolves to `<this repo>/qslc`. In the WeaveSummer monorepo that path is
+# the real `qslc` crate; in this slice `qslc` lives in its own repository
+# (weave-qslc, crate directory `qslc/`) and is deliberately NOT vendored here.
+# Consequences, both verified in docs/REVIEW.md §3:
+#
+#   * without `qslc/` present, `cargo metadata` and `cargo check --workspace`
+#     fail at manifest load (exit 101) — not at compile time;
+#   * with the sibling crate materialised at `<repo>/qslc`, the whole
+#     9-package workspace (8 members + the auto-included path dependency)
+#     resolves, `cargo check --workspace --all-targets` is clean, and
+#     `cargo test --workspace --all-targets` is green.
+#
+# The fix belongs in the two provenance-locked manifests (add a `[patch]`-free
+# relative path that survives the split), so it is reported, not patched here.
+# Until then, the layout that works is:
+#
+#     weave-gpu/qslc/        <- copy or checkout of weave-qslc's `qslc/` crate
+#
+# ── `[workspace.package]` / `[workspace.dependencies]` ──────────────────────
+# Copied verbatim from the WeaveSummer monorepo root manifest so that a crate
+# migrated to `{ workspace = true }` inherits identical versions and feature
+# sets. No member currently uses either table — every crate manifest pins its
+# own dependency strings — but the tables keep the slice bit-compatible with
+# the monorepo.
+[workspace]
+resolver = "2"
+members = [
+    "qcviz-rs",
+    "watt-rt",
+    "wave-translator",
+    "weave-demo",
+    "weave-fw",
+    "weave-rt",
+    "weave-shader",
+    "weave-wgpu",
+]
+
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+license = "MIT"
+authors = ["WeaveSummer Authors"]
+repository = "https://github.com/weavesummer/weavesummer"
+
+[workspace.dependencies]
+anyhow     = "1"
+thiserror  = "1"
+clap       = { version = "4", features = ["derive"] }
+serde      = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Profile tuning — copied from the monorepo root: release builds run real
+# workloads, so LTO stays thin (faster link) with a higher codegen-units cap.
+[profile.release]
+opt-level     = 3
+lto           = "thin"
+codegen-units = 8
+debug         = false
+
+[profile.dev]
+opt-level = 0
+debug = true
+incremental = true
