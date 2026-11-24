@@ -1,0 +1,48 @@
+# Workspace root for the standalone GPU & render runtime repository.
+#
+# Without this file `cargo` invoked anywhere inside this checkout walks UP the
+# directory tree, finds the enclosing WeaveSummer monorepo workspace
+# (`../../Cargo.toml`) and fails with
+#
+#     error: current package believes it's in a workspace when it's not
+#
+# or, at the repository root, silently reports *the monorepo's* metadata while
+# looking like this repository's. Declaring the workspace here pins every cargo
+# command to this checkout.
+#
+# Membership policy
+# -----------------
+# `qslc` (the QSL -> QIS2 compiler) is a sibling *repository*, not a crate of
+# this one. `weave-shader` and `watt-rt` depend on it by path (`../qslc`), and
+# `weave-demo` depends on both, so those three cannot resolve inside a clone of
+# this repository alone. They are listed in `exclude` rather than `members`:
+# including them would make resolution of the *whole* workspace fail and take
+# the five self-contained crates down with it. See docs/REVIEW.md (F-1) for the
+# full rationale, and docs/LAYOUT.md for the build matrix.
+[workspace]
+resolver = "2"
+members = [
+    "weave-rt",        # device model, command submission, QIS2 execution
+    "weave-fw",        # firmware layer: boot, power, thermal, interrupts
+    "weave-wgpu",      # WGPU-shaped API surface
+    "wave-translator", # DX12/Vulkan-shaped translation layer
+    "qcviz-rs",        # zero-dependency SVG circuit renderer
+]
+
+exclude = [
+    "weave-shader", # needs ../qslc (QSL compiler)
+    "watt-rt",      # needs ../qslc + weave-shader
+    "weave-demo",   # needs weave-shader + watt-rt
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["WeaveSummer Authors"]
+repository = "https://github.com/yuhang997613/render-runtime"
+
+# `cargo test --workspace` builds every member's dev profile; keep debug info
+# off so the smaller crates stay quick to compile in CI.
+[profile.dev]
+debug = 0

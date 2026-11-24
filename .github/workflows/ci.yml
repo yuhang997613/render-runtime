@@ -1,13 +1,122 @@
 name: ci
-on: [push, pull_request]
+
+# Two independent promises:
+#   1. The export is intact  -> python verify.py (provenance hashes, README links, Python)
+#   2. The Rust code builds  -> cargo metadata/check/test over the five self-contained crates
+#
+# Three crates (`weave-shader`, `watt-rt`, `weave-demo`) depend on `qslc` by path
+# (`../qslc`), which is a sibling repository and is NOT part of this checkout. They are
+# listed in `workspace.exclude` in the root Cargo.toml: including them would make the
+# whole workspace unresolvable and take the healthy crates down with it.
+# The `qslc-gated` job below pins that decision so it cannot change silently.
+# Rationale and impact (420 of 478 in-repo tests are in those three crates):
+# docs/REVIEW.md F-1, docs/LAYOUT.md §3.2.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  # Warnings are deliberate: weave-rt carries 9 known warnings (ffi.rs leaks, unused
+  # imports) and the sources are byte-pinned by PROVENANCE.json, so they cannot be
+  # fixed in this repository. Do not add `-D warnings` here until that changes.
+
 jobs:
   verify:
+    name: repository self-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Repository self-check
+      - name: Provenance, README links, Python compile
         run: python verify.py
+      - name: Confirm no crate source drifted from the export
+        run: |
+          python - <<'PY'
+          import hashlib, json, sys
+          from pathlib import Path
+          root = Path(".")
+          data = json.loads((root / "PROVENANCE.json").read_text(encoding="utf-8"))
+          print(f"export: {data['file_count']} files, {data['total_bytes']} bytes, "
+                f"source {data['source_commit'][:12]}")
+          bad = [f["path"] for f in data["files"]
+                 if not (root / f["path"]).exists()]
+          if bad:
+              sys.exit(f"missing provenance files: {bad[:5]}")
+          print("all provenance paths present")
+          PY
+
+  workspace:
+    name: cargo (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        package:
+          - weave-rt
+          - weave-fw
+          - weave-wgpu
+          - wave-translator
+          - qcviz-rs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve workspace from the committed lockfile
+        run: |
+          cargo metadata --locked --format-version 1 > /tmp/metadata.json
+          python3 - <<'PY'
+          import json
+          meta = json.load(open("/tmp/metadata.json"))
+          members = sorted(p.split("#")[0].rsplit("/", 1)[-1] for p in meta["workspace_members"])
+          print("workspace members:", members)
+          expected = ["qcviz-rs", "wave-translator", "weave-fw", "weave-rt", "weave-wgpu"]
+          if members != expected:
+              raise SystemExit(f"unexpected workspace membership: {members}")
+          PY
+
+      - name: Check ${{ matrix.package }} (all targets)
+        run: cargo check --locked --all-targets -p ${{ matrix.package }}
+
+      - name: Test ${{ matrix.package }}
+        # qcviz-rs is a binary crate with no #[test] functions; the command still
+        # succeeds and still proves the crate links.
+        run: cargo test --locked -p ${{ matrix.package }}
+
+  qslc-gated:
+    name: documented exclusion (qslc-dependent crates)
+    runs-on: ubuntu-latest
+    needs: verify
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Assert the exclusion is intact
+        run: |
+          cargo metadata --locked --no-deps --format-version 1 > /tmp/meta.json
+          python3 - <<'PY'
+          import json, sys
+          meta = json.load(open("/tmp/meta.json"))
+          members = sorted(p.split("#")[0].rsplit("/", 1)[-1] for p in meta["workspace_members"])
+          excluded = {"weave-shader", "watt-rt", "weave-demo"}
+          gated = excluded & set(members)
+          if gated:
+              sys.exit(f"{sorted(gated)} must not be workspace members: they need ../qslc")
+          print("excluded as documented:", sorted(excluded))
+          print("members:", members)
+          PY
+
+      - name: Confirm the missing sibling crate, and say so
+        run: |
+          if [ -f qslc/Cargo.toml ]; then
+            echo "::error::qslc/ appeared in this repository; update Cargo.toml members,"
+            echo "::error::the README build matrix and docs/LAYOUT.md §3.2, then un-gate."
+            exit 1
+          fi
+          echo "qslc/ absent, as expected: weave-shader, watt-rt and weave-demo are"
+          echo "excluded from the workspace and from the test matrix (docs/REVIEW.md F-1)."
