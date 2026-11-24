@@ -1,5 +1,9 @@
 # GPU & Render Runtime (Rust)
 
+[![CI](https://github.com/yuhang997613/render-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/yuhang997613/render-runtime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> One repository, one subproject — part of a [29-repository research portfolio](https://github.com/yuhang997613?tab=repositories).
+
 A CPU-executable model of a complete GPU stack: device and memory model, queue and
 command submission, a WGPU-shaped API, an HLSL→QSL shader front-end, a firmware layer,
 a DX12/Vulkan-shaped translation layer, and the WATT neural-render runtime that drives
