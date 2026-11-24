@@ -135,7 +135,7 @@ dependencies; `cargo` can build offline from a warm registry cache.
 **The workspace needs the `qslc` crate at `./qslc`.** `watt-rt`, `weave-shader`
 and `weave-demo` declare `qslc = { path = "../qslc" }`; in the monorepo that path
 is the real crate, in this slice `qslc` lives in its own repository
-([weave-qslc](../weave-qslc)) under `qslc/`. Materialise it once:
+([weave-qslc](https://github.com/yuhang997613/weave-qslc)) under `qslc/`. Materialise it once:
 
 ```bash
 # either copy the sibling crate, or clone/check out weave-qslc's `qslc/` here
