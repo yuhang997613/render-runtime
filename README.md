@@ -1,5 +1,9 @@
 # Weave GPU — wave-field renderer, shader toolchain and WGPU-shaped runtime
 
+[![CI](https://github.com/yuhang997613/weave-gpu/actions/workflows/ci.yml/badge.svg)](https://github.com/yuhang997613/weave-gpu/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+> Part of the **WeaveSummer** research portfolio — [all repositories](https://github.com/yuhang997613?tab=repositories).
+
 Eight Rust crates and fourteen Python modules that make up the rendering slice of
 the **WeaveSummer** research portfolio: a software model of the Weave "ZEUS"
 wave-PCU device, a WGPU-shaped graphics API, an HLSL → QSL → QIS2 shader
