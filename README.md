@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/yuhang997613/render-runtime/actions/workflows/ci.yml/badge.svg)](https://github.com/yuhang997613/render-runtime/actions/workflows/ci.yml) [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> One repository, one subproject — part of a [open research portfolio](https://github.com/yuhang997613/research-portfolio).
+> One repository, one subproject — part of an [open research portfolio](https://github.com/yuhang997613/research-portfolio).
 
 A CPU-executable model of a complete GPU stack: device and memory model, queue and
 command submission, a WGPU-shaped API, an HLSL→QSL shader front-end, a firmware layer,
